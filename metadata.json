@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis AI",
+  "description": "A conversational AI assistant powered by Gemini.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

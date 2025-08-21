@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jarvis AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Source+Code+Pro:wght@400;600&family=Audiowide&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background-primary: transparent;
+            --background-secondary: rgba(0, 20, 10, 0.75);
+            --border-color: rgba(0, 255, 80, 0.5);
+            --text-primary: #EAEAEA;
+            --text-secondary: #9E9E9E;
+            --text-on-accent: #000;
+            --accent-primary: #00FF50;
+            --system-text: #00FF50;
+        }
+
+        body {
+            font-family: 'Source Code Pro', monospace;
+            background-image: url('https://images.unsplash.com/photo-1531970174247-6b1d8b5175d7?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        .terminal-window {
+            position: relative;
+            background-color: var(--background-secondary);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 40px rgba(0, 255, 80, 0.3);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow: hidden;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: opacity 1s ease-in-out, transform 1s ease-in-out;
+            width: 100%;
+            max-width: 90vw;
+            height: 90vh;
+        }
+        .terminal-window.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+        #core-title {
+            font-family: 'Audiowide', sans-serif;
+            color: var(--accent-primary);
+            text-shadow: 0 0 5px var(--accent-primary), 0 0 10px var(--accent-primary), 0 0 20px var(--accent-primary), 0 0 40px var(--system-text);
+            transition: all 2.5s ease-in-out;
+            text-align: center;
+        }
+        #core-title.loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            z-index: 100;
+        }
+        #core-title.header {
+            position: relative;
+            font-size: 2rem;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid rgba(0, 255, 80, 0.3);
+            text-shadow: 0 0 5px var(--accent-primary), 0 0 10px var(--accent-primary);
+        }
+        #core-title span {
+            display: inline-block;
+            opacity: 0;
+            animation: letter-flicker 2s forwards;
+        }
+        #core-title.loading span:nth-child(1) { animation-delay: 0.5s; }
+        #core-title.loading span:nth-child(2) { animation-delay: 0.7s; }
+        #core-title.loading span:nth-child(3) { animation-delay: 0.9s; }
+        #core-title.loading span:nth-child(4) { animation-delay: 1.1s; }
+        #core-title.loading span:nth-child(5) { animation-delay: 1.3s; }
+        #core-title.loading span:nth-child(6) { animation-delay: 1.5s; }
+        #core-title.loading span:nth-child(7) { animation-delay: 1.7s; }
+        #core-title.loading span:nth-child(8) { animation-delay: 1.9s; }
+        #core-title.loading span:nth-child(9) { animation-delay: 2.1s; }
+
+
+        .matrix-char {
+            position: absolute;
+            font-family: 'VT323', monospace;
+            color: rgba(0, 255, 80, 0.3);
+            font-size: 1.5rem;
+            animation: fall linear forwards;
+            user-select: none;
+            text-shadow: 0 0 5px rgba(0, 255, 80, 0.5);
+        }
+
+        #root {
+            position: relative;
+            z-index: 10;
+            height: 100%;
+        }
+
+        .footer-text {
+            color: rgba(255, 255, 255, 0.6);
+            font-family: 'Source Code Pro', monospace;
+            font-size: 0.875rem;
+            text-shadow: 0 0 3px #000;
+        }
+
+        @keyframes fall { to { transform: translateY(100vh); opacity: 0; } }
+        @keyframes letter-flicker {
+            0%, 100% { opacity: 1; }
+            25% { opacity: 0.5; }
+            50% { opacity: 1; }
+            75% { opacity: 0.3; }
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://esm.sh/@google/genai@^1.13.0",
+    "remark-gfm": "https://esm.sh/remark-gfm@^4.0.1",
+    "react-markdown": "https://esm.sh/react-markdown@^10.1.0",
+    "react/": "https://esm.sh/react@^19.1.1/",
+    "react": "https://esm.sh/react@^19.1.1",
+    "react-dom/client": "https://esm.sh/react-dom@^19.1.1/client",
+    "react-dom/": "https://esm.sh/react-dom@^19.1.1/",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@^2.53.1"
+  }
+}
+</script>
+</head>
+<body class="bg-black text-white">
+    <div class="overlay"></div>
+    <div id="matrix-container" class="absolute top-0 left-0 w-full h-full overflow-hidden z-0"></div>
+
+    <div id="main-content" class="min-h-screen flex flex-col items-center justify-center p-4 relative z-10">
+        <div id="terminal-wrapper" class="terminal-window flex flex-col">
+            <div id="inner-matrix-container" class="absolute top-0 left-0 w-full h-full overflow-hidden z-1"></div>
+            <div id="root" class="hidden flex-grow h-full overflow-hidden"></div>
+        </div>
+    </div>
+
+    <footer id="footer" class="absolute bottom-4 text-center w-full z-10 opacity-0 transition-opacity duration-1000">
+        <p class="footer-text">> System created by: Rushikesh M. Pardhi</p>
+    </footer>
+
+    <script type="module" src="/index.tsx"></script>
+
+    <script>
+        const terminalWrapper = document.getElementById('terminal-wrapper');
+        const root = document.getElementById('root');
+        const footer = document.getElementById('footer');
+        const matrixContainer = document.getElementById('matrix-container');
+        const innerMatrixContainer = document.getElementById('inner-matrix-container');
+
+        const loader = document.createElement('div');
+        loader.id = 'core-title';
+        loader.className = 'loading';
+        loader.innerHTML = `<span>J</span><span>A</span><span>R</span><span>V</span><span>I</span><span>S</span> <span>A</span><span>I</span>`;
+        document.body.appendChild(loader);
+        
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+        document.body.addEventListener('click', initAudio, { once: true });
+
+        window.playKeySound = () => {
+            if (!audioCtx) return;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.01);
+            oscillator.frequency.setValueAtTime(1200 + Math.random() * 200, audioCtx.currentTime);
+            oscillator.type = 'square';
+            oscillator.start(audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.05);
+            oscillator.stop(audioCtx.currentTime + 0.05);
+        }
+
+        const katakana = "アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン";
+        function createMatrixChar(container) {
+            if (!container) return;
+            const char = document.createElement('div');
+            char.classList.add('matrix-char');
+            char.textContent = katakana[Math.floor(Math.random() * katakana.length)];
+            const x = Math.random() * 100;
+            const duration = 5 + Math.random() * 10;
+            const delay = Math.random() * 5;
+            char.style.left = `${x}%`;
+            char.style.animationDuration = `${duration}s`;
+            char.style.animationDelay = `${delay}s`;
+            container.appendChild(char);
+            setTimeout(() => { char.remove(); }, (duration + delay) * 1000);
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                terminalWrapper.classList.add('visible');
+                footer.style.opacity = '1';
+                loader.classList.remove('loading');
+                loader.classList.add('header');
+                terminalWrapper.prepend(loader);
+
+                setTimeout(() => {
+                    root.classList.remove('hidden');
+                    setInterval(() => createMatrixChar(matrixContainer), 100);
+                    setInterval(() => createMatrixChar(innerMatrixContainer), 150);
+                }, 1000); // Wait for terminal to finish opening animation
+            }, 4000); 
+        });
+    </script>
+</body>
+</html>
