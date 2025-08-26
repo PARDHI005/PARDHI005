@@ -1,13 +1,5 @@
-
 import { useState, useCallback } from 'react';
-import { GoogleGenAI } from '@google/genai';
-
-// The API key is now hardcoded as provided by the user.
-const apiKey = "AIzaSyCX3oXZEfLQcvNLegzkPkWn0yCyR86MFWE";
-if (!apiKey) {
-  throw new Error("API_KEY is not set.");
-}
-const ai = new GoogleGenAI({ apiKey });
+import { ai } from '../services/geminiClient';
 
 export interface ImageConfig {
     numberOfImages: number;
@@ -26,6 +18,10 @@ export const useImageGenerator = () => {
     const [generatedImages, setGeneratedImages] = useState<string[]>([]);
 
     const generateImages = useCallback(async (prompt: string, config: ImageConfig, inputImage: InputImage | null) => {
+        if (!ai) {
+            setError("Image generator is not configured. Missing API Key.");
+            return;
+        }
         if (!prompt && !inputImage) {
             setError("Please enter a prompt or upload an image.");
             return;

@@ -9,8 +9,19 @@ interface ChatWindowProps {
   onSendMessage: (text: string) => void;
 }
 
+const loadingMessages = [
+    "Rummaging through the archives of human knowledge...",
+    "Consulting the digital ghosts in the machine...",
+    "Warming up the thinking circuits... please hold.",
+    "Trying to remember what I was programmed to forget...",
+    "One moment, running a diagnostic on my sense of humor.",
+    "Calculating the meaning of life... this might take a while.",
+    "Buffering sarcasm..."
+];
+
 const ChatWindow: React.FC<ChatWindowProps> = ({ messages, isLoading, onSendMessage }) => {
   const [input, setInput] = useState('');
+  const [loadingMessage, setLoadingMessage] = useState(loadingMessages[0]);
   const logEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -29,6 +40,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ messages, isLoading, onSendMess
         ta.style.height = `${ta.scrollHeight}px`;
     }
   }, [input]);
+
+  useEffect(() => {
+    if (isLoading) {
+        const interval = setInterval(() => {
+            setLoadingMessage(loadingMessages[Math.floor(Math.random() * loadingMessages.length)]);
+        }, 3000);
+        return () => clearInterval(interval);
+    }
+  }, [isLoading]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +77,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ messages, isLoading, onSendMess
         {isLoading && (
             <div className="flex items-center gap-2 text-text-secondary animate-[fadeIn_0.3s_ease-out]">
                 <div className="animate-spin h-4 w-4"><LoadingIcon/></div>
-                <span>Jarvis is thinking...</span>
+                <span>{loadingMessage}</span>
             </div>
         )}
         <div ref={logEndRef} />

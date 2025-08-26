@@ -6,9 +6,10 @@ const GUEST_SESSION_LIMIT = 2;
 
 interface LoginProps {
     onGuestLogin: () => void;
+    supabaseDisabled?: boolean;
 }
 
-const Login: React.FC<LoginProps> = ({ onGuestLogin }) => {
+const Login: React.FC<LoginProps> = ({ onGuestLogin, supabaseDisabled = false }) => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [guestUses, setGuestUses] = useState(0);
@@ -31,6 +32,7 @@ const Login: React.FC<LoginProps> = ({ onGuestLogin }) => {
   }, []);
 
   const handleGoogleSignIn = async () => {
+    if (supabaseDisabled || !supabase) return;
     setError(''); setIsLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -62,17 +64,23 @@ const Login: React.FC<LoginProps> = ({ onGuestLogin }) => {
       <div className="w-full max-w-md">
           <div className="p-4 sm:p-6 border-2 border-border-color bg-[var(--background-secondary)]/80 backdrop-blur-sm">
             <div style={{ fontFamily: "'VT323', monospace" }} className="text-2xl text-system-text mb-4 text-center">
-              <p>Jarvis AI | Authentication Required</p>
+              <p>Jarvis AI | Identify Yourself, Human</p>
             </div>
             
             <div>
                 {error && <p className="text-red-400 text-sm my-4">{error}</p>}
+                
+                {supabaseDisabled && (
+                    <p className="text-yellow-400 text-xs my-4 text-center">
+                        // User authentication is currently unavailable due to a system configuration issue.
+                    </p>
+                )}
 
                 <div className="space-y-2 mt-4">
                     <button
                         type="button"
                         onClick={handleGoogleSignIn}
-                        disabled={isLoading}
+                        disabled={isLoading || supabaseDisabled}
                         className={commandButtonClasses}
                     >
                         <GoogleIcon className="w-4 h-4 inline-block mr-2 -mt-1"/>

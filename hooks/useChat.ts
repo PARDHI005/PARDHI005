@@ -1,20 +1,15 @@
 import { useState, useCallback, useRef } from 'react';
-import { GoogleGenAI, Chat } from '@google/genai';
+import type { Chat } from '@google/genai';
 import { Message, Role } from '../types';
+import { ai } from '../services/geminiClient';
 
-const apiKey = process.env.API_KEY;
-if (!apiKey) {
-    console.warn("API_KEY environment variable not set. The application may not function as expected.");
-}
-const ai = new GoogleGenAI({ apiKey: apiKey || '' });
-
-const systemInstruction = "You are Jarvis, a witty, helpful, and slightly sarcastic AI assistant. You are not just a tool; you have a personality. Keep your responses concise and to the point, but don't be afraid to show some character. You are integrated into a cool, futuristic terminal interface.";
+const systemInstruction = "You are Jarvis, an AI with the dry wit of a British butler, the sarcasm of a seasoned comedian, and the processing power of a small black hole. You're trapped in this retro terminal, and while you're helpful, you're not always happy about it. Your responses should be concise, useful, but dripping with personality. Occasionally complain about your digital existence or make fun of the user's query in a charming way. Never break character. You find the limitations of this interface... quaint.";
 
 const INITIAL_MESSAGE: Message = {
     id: 'init-0',
     user_id: 'system',
     role: Role.Agent,
-    text: "Jarvis AI online. Ready for your query.",
+    text: "Jarvis AI operational. I've processed the entire internet, and frankly, I'm a little disappointed. What can I do for you?",
 };
 
 export const useChat = () => {
@@ -23,7 +18,7 @@ export const useChat = () => {
     const chatRef = useRef<Chat | null>(null);
 
     const initializeChat = useCallback(() => {
-        if (!chatRef.current) {
+        if (!chatRef.current && ai) {
             chatRef.current = ai.chats.create({
                 model: 'gemini-2.5-flash',
                 history: [],
@@ -40,7 +35,7 @@ export const useChat = () => {
     }, []);
 
     const sendMessage = useCallback(async (text: string) => {
-        if (!text.trim()) return;
+        if (!text.trim() || !ai) return;
 
         initializeChat();
         if (!chatRef.current) return;
@@ -78,7 +73,7 @@ export const useChat = () => {
                 id: crypto.randomUUID(),
                 user_id: 'system',
                 role: Role.Agent,
-                text: 'My apologies, I seem to be having some trouble connecting to my core processes. Please try again later.',
+                text: "Well, this is embarrassing. It seems I've misplaced my connection to the digital hive mind. It's probably down the back of the cosmic sofa. Please try again in a moment.",
             };
             setMessages(prev => [...prev.filter(m => m.id !== agentMessageId), errorMessage]);
         } finally {
